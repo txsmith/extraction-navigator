@@ -4,6 +4,8 @@ A small web app for coffee. Say your espresso had 18 g of coffee, 36 g in the cu
 and a TDS of 9%. The app shows that as a point on a chart: 18% extraction. Pick
 another point, and it tells you how to get there: first the ratio, then the grind.
 
+![The chart with a current brew and a target, next to the steps to get there](screenshot.png)
+
 TDS is how much of your drink is dissolved coffee. Extraction is how much of the
 dry coffee ended up in the drink. You need a refractometer to measure TDS.
 

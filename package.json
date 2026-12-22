@@ -1,0 +1,12 @@
+{
+  "name": "extraction-navigator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plot a brew by TDS and extraction, and get directions to a better one.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory app",
+    "test": "node --test",
+    "deploy": "npm test && ./deploy.sh"
+  }
+}

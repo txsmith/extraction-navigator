@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="frame"><rect width="512" height="512" rx="96"/></clipPath>
+    <clipPath id="bean"><ellipse rx="116" ry="164"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <g transform="translate(256 256) rotate(45)">
+      <rect x="-400" y="-400" width="400" height="800" fill="#d2a679"/>
+      <rect y="-400" width="400" height="800" fill="#3b2115"/>
+      <g clip-path="url(#bean)">
+        <rect x="-200" y="-200" width="400" height="400" fill="#d2a679"/>
+        <path d="M0 -170C-84 -84 -56 -34 0 0S84 84 0 170L-200 170V-170Z" fill="#3b2115"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extraction navigator</title>
+<meta name="theme-color" content="#f3e8db" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1511" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="bean-192.png">
+<link rel="apple-touch-icon" href="bean-maskable-512.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3e8db,#1e1511);
+  --panel:light-dark(#fffaf3,#2a1e18);
+  --ink:light-dark(#3b2115,#f4e8db);
+  --soft:light-dark(#75594a,#c4ab98);
+  --line:light-dark(#e6d7c6,#443229);
+  --field:light-dark(#a08470,#8f7462);
+  --zone:light-dark(#efd9bd,#4d3729);
+  --zoneink:light-dark(#6b4420,#f0d2ae);
+  --now:var(--ink);
+  --aim:light-dark(#80563c,#dcb591);
+  --onaim:var(--panel);
+  --ratio:light-dark(#2f6db5,#5596dc);
+  --grind:light-dark(#bf4f1a,#e0682f);
+  --onstep:light-dark(#ffffff,#160e0a);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:20px 16px 40px}
+h1,h2,h3,p,ol,fieldset{margin:0;padding:0}
+h1{font-size:22px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:20px;line-height:1.2;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:16px;font-weight:650}
+fieldset{border:0}
+legend{padding:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--field);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:7px 14px;font-size:15px;white-space:nowrap}
+.seg label+label span{border-left:1px solid var(--line)}
+.seg input:checked+span{background:var(--ink);color:var(--panel)}
+.seg input:focus-visible+span{outline:2px solid var(--aim);outline-offset:-4px;border-radius:8px}
+.bar{display:flex;gap:16px;align-items:end;margin-bottom:12px}
+.brew{display:grid;grid-template-columns:92px 132px 132px;gap:8px}
+.f label{display:block;font-size:13px;line-height:1.3;color:var(--soft);margin-bottom:2px}
+.box{display:flex;align-items:center;background:var(--panel);border:1px solid var(--field);border-radius:8px;padding-right:8px;font-size:14px}
+.box:focus-within{outline:2px solid var(--aim);outline-offset:1px}
+.box input{width:100%;border:0;background:none;color:inherit;font:600 16px/20px system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:8px 4px 8px 10px;outline:none}
+.box i{font-style:normal;color:var(--soft)}
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:start}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 8px 8px}
+.now{display:flex;align-items:center;gap:8px;padding:0 8px 4px;font-size:14px;line-height:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.now::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--now)}
+.now.none{color:var(--soft);font-weight:400}
+.now.none::before{display:none}
+#svg{display:block;width:100%;cursor:crosshair;user-select:none;-webkit-user-select:none;border-radius:6px}
+#svg:focus{outline:none}
+svg text{font:12px system-ui,sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+svg .big{font-size:13px;font-weight:600}
+.dir{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.dir>*+*{margin-top:12px}
+.dir>#headline,.dir>#invalid{margin-top:0}
+.nudge{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nudge button{padding:9px 8px}
+.targets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ol{list-style:none;counter-reset:s}
+ol li{--step:var(--grind);counter-increment:s;padding:2px 0 2px 44px;position:relative;border-left:4px solid var(--step)}
+ol li.ratio{--step:var(--ratio)}
+ol li+li{margin-top:14px}
+ol li::before{content:counter(s);position:absolute;left:12px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--step);color:var(--onstep);font:600 13px/22px system-ui,sans-serif;text-align:center}
+ol p{margin-top:2px}
+.muted{color:var(--soft);font-size:15px}
+.warn{border:1px solid var(--aim);border-radius:8px;padding:10px 12px;font-size:15px}
+button{font:600 15px system-ui,sans-serif;color:var(--onaim);background:var(--aim);border:0;border-radius:8px;padding:12px 16px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.plain{background:none;color:var(--ink);border:1px solid var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.keep{font-size:15px}
+.keep legend{color:var(--soft);font-size:14px;margin-bottom:4px}
+.keep label{margin-right:16px;display:inline-flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.keep input{accent-color:var(--aim);width:18px;height:18px;margin:0}
+.machine{display:flex;flex:1;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}
+.machine .lines{color:var(--soft);flex:1 1 300px;line-height:1.35}
+.machine a{color:inherit}
+.machine form{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.machine form .f{flex:0 1 320px}
+button.link{background:none;color:var(--soft);font-weight:400;text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-size:inherit}
+button.get{flex:none;display:grid;place-items:center;width:38px;height:36px;margin:0 -8px 0 8px;padding:0;background:none;color:var(--aim);border-left:1px solid var(--field);border-radius:0 7px 7px 0}
+button.get:hover{background:var(--bg)}
+button.get:focus-visible{outline-offset:-3px}
+button.get:disabled{cursor:default}
+.get svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.get .busy,.get:disabled .idle,.get .on,.get.linked .off{display:none}
+.get.linked .on,.get:disabled .busy{display:block}
+.get:disabled .busy{animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.get:disabled .busy{animation-duration:4s}}
+.scale{flex:1 1 300px;background:var(--panel);border:1px solid var(--aim);border-radius:8px;padding:8px 12px 10px}
+.scale b{font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums;margin-right:8px}
+.scale .row{margin-top:6px;gap:16px;align-items:center}
+.scale #tap{padding:0 14px;height:38px}
+.scale #tap:disabled{opacity:.5;cursor:default}
+.save{display:flex;gap:8px;padding:8px 8px 4px}
+.save .box{flex:1;padding-right:0}
+.save .box input{font-weight:400}
+.save button{padding:0 14px}
+.save button:disabled{background:none;color:var(--soft);border:1px solid var(--line);cursor:default}
+.log{margin-top:16px}
+.log h2{font-size:17px}
+.log ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.log li{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.log li.open{border-color:var(--aim)}
+.log li button{background:none;color:inherit;font-weight:400}
+.log .pick{flex:1;text-align:left;padding:8px 0 8px 12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.log .pick b{font-weight:650;font-size:16px;margin-right:8px}
+.log .pick small{display:block;font-size:13px;color:var(--soft)}
+.log .drop{flex:none;width:40px;padding:0;color:var(--soft);font-size:20px}
+.log p{font-size:14px;color:var(--soft);margin-top:8px}
+[hidden]{display:none!important}
+@media(min-width:600px) and (max-width:1000px){
+  .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto 1fr auto;gap:8px 20px;padding-top:12px;padding-bottom:16px}
+  .log{grid-column:1/-1;grid-row:5;margin-top:4px}
+  .main,.bar{display:contents}
+  .top{grid-column:1/-1;margin:0}
+  .brew{grid-column:1;grid-row:2;grid-template-columns:minmax(0,3fr) repeat(2,minmax(0,4fr))}
+  .machine{grid-column:1;grid-row:3}
+  .machine .lines{flex-basis:100%}
+  .chart{grid-column:1;grid-row:4;align-self:start;position:sticky;top:8px}
+  .dir{grid-column:2;grid-row:2/5;align-self:start}
+}
+@media(max-width:599px){
+  .wrap{padding-top:12px}
+  .main{grid-template-columns:minmax(0,1fr);gap:12px}
+  .bar{display:block}
+  .brew{grid-template-columns:minmax(0,3fr) repeat(2,minmax(0,4fr));margin-bottom:8px}
+  .top{gap:8px;margin-bottom:8px}
+  .seg{width:100%}.seg label{flex:1;text-align:center}.seg span{padding:9px 4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Extraction navigator</h1>
+    <div class="seg" role="radiogroup" aria-label="Brew method">
+      <label><input type="radio" name="method" value="espresso" checked><span>Espresso</span></label>
+      <label><input type="radio" name="method" value="pour"><span>Pour over</span></label>
+      <label><input type="radio" name="method" value="immersion"><span>Immersion</span></label>
+    </div>
+  </header>
+
+  <div class="bar">
+  <section class="brew" aria-label="Your brew">
+    <div class="f"><label for="dose">Dose</label><div class="box"><input id="dose" inputmode="decimal" autocomplete="off"><i>g</i></div></div>
+    <div class="f"><label for="yield" id="yieldLabel">Yield</label><div class="box"><input id="yield" inputmode="decimal" autocomplete="off"><i>g</i><button id="load" class="get" type="button" aria-label="Load last Meticulous shot" title="Load last Meticulous shot"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><svg class="busy" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button><button id="weigh" class="get" type="button" aria-label="Weigh this brew" title="Weigh this brew" hidden><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M12 5v4M5 9h14l1.5 11h-17zM12 17l2-4"/></svg><svg class="busy" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button></div></div>
+    <div class="f"><label for="tds">TDS</label><div class="box"><input id="tds" inputmode="decimal" autocomplete="off"><i>%</i><button id="r2" class="get" type="button" aria-label="Connect R2" title="Connect R2"><span class="idle"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s7 7 7 11.5a7 7 0 0 1-14 0C5 10 12 3 12 3z"/></svg></span><svg class="busy" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button></div></div>
+  </section>
+
+  <section class="machine" aria-label="Your devices">
+    <div class="lines">
+      <p id="shotLine"><span id="shotInfo" role="status"></span> <button id="editAddress" class="link" type="button">Change address</button></p>
+      <p id="scaleNote" role="status" hidden></p>
+      <p id="r2Line" hidden><span id="r2Info" role="status"></span> <button id="r2Off" class="link" type="button" hidden>Disconnect</button></p>
+    </div>
+    <div class="scale" id="scale" hidden>
+      <p><b id="weight"></b> <span id="scaleHint" role="status"></span></p>
+      <div class="row"><button id="tap" type="button"></button><button id="scaleOff" class="link" type="button">Cancel</button></div>
+    </div>
+    <form id="addressForm" hidden>
+      <div class="f"><label for="address">Machine address on your home network</label><div class="box"><input id="address" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="IP address or name"></div></div>
+      <button type="submit">Save and load</button>
+    </form>
+  </section>
+  </div>
+
+  <div class="main">
+    <section class="chart" aria-label="Brew chart">
+      <p class="now" id="now"></p>
+      <svg id="svg" tabindex="0" role="application" aria-label="Brew chart. Click to pick a target, or use the arrow keys to move it."></svg>
+      <form class="save" id="saveForm">
+        <div class="box"><input id="note" list="notes" maxlength="120" autocomplete="off" aria-label="Note" placeholder="Note: beans, grind"></div>
+        <datalist id="notes"></datalist>
+        <button id="saveBrew" type="submit">Save</button>
+      </form>
+    </section>
+
+    <section class="dir" aria-label="Directions">
+      <h2 id="empty">Where do you want to go?</h2>
+      <div id="invalid" hidden><h2>Check your numbers</h2><p class="muted" id="invalidText" style="margin-top:8px"></p></div>
+      <h2 id="headline" hidden></h2>
+      <div class="nudge" id="nudge">
+        <button class="plain" type="button" data-e="-1" data-t="0">Extract less</button>
+        <button class="plain" type="button" data-e="1" data-t="0">Extract more</button>
+        <button class="plain" type="button" data-e="0" data-t="-1">Brew weaker</button>
+        <button class="plain" type="button" data-e="0" data-t="1">Brew stronger</button>
+      </div>
+      <p class="muted" id="hint">Or pick a point on the chart.</p>
+      <div class="targets" id="targets" hidden>
+        <div class="f"><label for="tExt">Target extraction</label><div class="box"><input id="tExt" inputmode="decimal" autocomplete="off"><i>%</i></div></div>
+        <div class="f"><label for="tTds">Target TDS</label><div class="box"><input id="tTds" inputmode="decimal" autocomplete="off"><i>%</i></div></div>
+      </div>
+      <fieldset class="keep" id="keep" hidden>
+        <legend>To change the ratio, keep the same</legend>
+        <label><input type="radio" name="keep" value="dose" checked>Dose</label>
+        <label><input type="radio" name="keep" value="yield"><span id="keepYield">Yield</span></label>
+      </fieldset>
+      <p class="warn" id="warn" hidden></p>
+      <ol id="steps" hidden></ol>
+      <button id="clear" class="plain" type="button" hidden>Clear target</button>
+    </section>
+  </div>
+
+  <section class="log" id="log" aria-label="Saved brews" hidden>
+    <h2>Saved brews</h2>
+    <p id="logInfo" hidden><span id="logText" role="status"></span> <button id="undo" class="link" type="button">Undo</button></p>
+    <ul id="list"></ul>
+    <p id="moreLine" hidden><button id="more" class="link" type="button"></button></p>
+  </section>
+</div>
+
+<script>
+const METHODS = {
+  espresso: {
+    out: "Yield", dose: 18, yield: 36, tds: 9, dec: 1,
+    x: [14, 26], y: [5, 14], xs: 2, ys: 1, ideal: { e: [18, 22], t: [8, 12] },
+    ratios: [1, 1.5, 2, 2.5, 3, 4, 5], usual: [1, 5.5], ceiling: 28, tdsMax: 25, step: 0.1
+  },
+  pour: {
+    out: "Yield", dose: 15, yield: 220, tds: 1.35, dec: 2,
+    x: [14, 26], y: [0.8, 1.8], xs: 2, ys: 0.1, ideal: { e: [18, 22], t: [1.15, 1.45] },
+    ratios: [10, 12, 14, 16, 18, 20], usual: [9, 20], ceiling: 28, tdsMax: 5, step: 0.01
+  },
+  immersion: {
+    out: "Water", dose: 15, yield: 250, tds: 1.25, dec: 2,
+    x: [14, 26], y: [0.8, 1.8], xs: 2, ys: 0.1, ideal: { e: [18, 22], t: [1.15, 1.45] },
+    ratios: [11, 13, 15, 17, 19, 22], usual: [10, 22], ceiling: 28, tdsMax: 5, step: 0.01
+  }
+};
+
+function extraction(dose, out, tds) { return out * tds / dose; }
+
+function extractionAtRatio(method, e0, r0, r) {
+  const top = Math.max(METHODS[method].ceiling, e0 + 2);
+  if (method === "immersion") {
+    const c = r0 * (top - e0) / e0;
+    return top * r / (r + c);
+  }
+  const k = -Math.log(1 - e0 / top) / r0;
+  return top * (1 - Math.exp(-k * r));
+}
+
+function route(method, now, target, keep) {
+  const r0 = now.out / now.dose, e0 = extraction(now.dose, now.out, now.tds);
+  const r = target.e / target.t;
+  const dose = keep === "dose" ? now.dose : now.out / r;
+  const out = keep === "dose" ? now.dose * r : now.out;
+  const mid = extractionAtRatio(method, e0, r0, r);
+  return { r0, e0, r, dose, out, mid, gap: target.e - mid };
+}
+
+function problem(method, now) {
+  const m = METHODS[method], name = m.out.toLowerCase();
+  if (now.dose > 0 && now.out > 0 && Number.isNaN(now.tds)) return "Enter the TDS you measured for this brew, and check the dose.";
+  if (![now.dose, now.out, now.tds].every(v => v > 0)) return `Fill in dose, ${name} and TDS with numbers above zero.`;
+  if (now.tds > m.tdsMax) return `A TDS of ${now.tds}% is too high for this brew method. Is the right method selected?`;
+  const e = extraction(now.dose, now.out, now.tds);
+  if (e > 30) return `These numbers give ${e.toFixed(1)}% extraction. Only about 30% of coffee can dissolve, so one of them is off.`;
+  if (e < 5) return `These numbers give ${e.toFixed(1)}% extraction, which is too low for a normal brew. Is the right method selected?`;
+  return "";
+}
+
+const g = v => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1).replace(/\.0$/, "")) + "\u00a0g";
+const pc = v => v.toFixed(1) + "%";
+const ratioText = r => "1:" + r.toFixed(1).replace(/\.0$/, "");
+
+function directions(method, now, target, keep) {
+  const m = METHODS[method], p = route(method, now, target, keep);
+  const steps = [], change = p.r / p.r0 - 1, moved = Math.abs(change) >= 0.01;
+  const dOut = p.out - now.out, dDose = p.dose - now.dose;
+
+  let title, text;
+  if (!moved) {
+    title = "Keep your dose and " + m.out.toLowerCase();
+    text = `Your ratio of ${ratioText(p.r0)} is already right for this target.`;
+  } else if (keep === "yield") {
+    title = `Dose ${g(p.dose)} instead of ${g(now.dose)}`;
+    text = `Keep ${m.out.toLowerCase()} at ${g(now.out)}. The ratio goes from ${ratioText(p.r0)} to ${ratioText(p.r)}.`;
+    if (method === "espresso") text += Math.abs(dDose) > 1.5
+      ? " Check that this dose fits your basket. If it doesn't, keep the dose and change the yield."
+      : ` The smaller or larger puck also changes the flow, so expect a ${dDose < 0 ? "faster" : "slower"} shot.`.replace("smaller or larger", dDose < 0 ? "smaller" : "larger");
+  } else if (method === "espresso") {
+    title = `Stop the shot at ${g(p.out)} instead of ${g(now.out)}`;
+    text = `Keep the dose at ${g(now.dose)}. The ratio goes from ${ratioText(p.r0)} to ${ratioText(p.r)}.`;
+  } else if (method === "pour") {
+    title = `Pour ${g(Math.abs(dOut))} ${dOut > 0 ? "more" : "less"} water`;
+    text = `Keep the dose at ${g(now.dose)}. You should end up with ${g(p.out)} in the cup instead of ${g(now.out)}.`;
+  } else {
+    title = `Use ${g(p.out)} of water instead of ${g(now.out)}`;
+    text = `Keep the dose at ${g(now.dose)}. The ratio goes from ${ratioText(p.r0)} to ${ratioText(p.r)}.`;
+  }
+  if (moved) text += ` This alone should bring extraction from ${pc(p.e0)} to roughly ${pc(p.mid)}.`;
+  steps.push({ title, text });
+
+  const size = Math.abs(p.gap), up = p.gap > 0;
+  let grind = "same";
+  if (size < 0.5) {
+    steps.push({ title: "Leave the grind alone", text: "The estimate lands within half a percent of your target. Measure before you change anything else." });
+  } else {
+    grind = up ? "finer" : "coarser";
+    const amount = size < 1.5 ? "slightly " : size < 3 ? "clearly " : "a lot ";
+    const sign = {
+      espresso: up ? "The shot should run slower." : "The shot should run faster.",
+      pour: up ? "The water should take longer to drain." : "The water should drain sooner.",
+      immersion: up ? "You can also steep longer." : "You can also steep shorter."
+    }[method];
+    let t = `You still need about ${size.toFixed(1)} points ${up ? "more" : "less"} extraction. ${sign}`;
+    if (size >= 3) t += " Do this over two or more brews.";
+    if (up && method === "espresso") t += " If the shot chokes, or extraction drops when you go finer, water is finding gaps in the puck. Go back a step.";
+    steps.push({ title: `Grind ${amount}${grind}`, text: t });
+    const back = {
+      espresso: up ? "Raise the temperature by 1 or 2 °C, or use a longer preinfusion." : "Lower the temperature by 1 or 2 °C, or use a shorter preinfusion.",
+      pour: up ? "Use hotter water, or split the water into more pours." : "Use water a few degrees cooler, or fewer and gentler pours.",
+      immersion: up ? "Use hotter water, or stir once more." : "Use water a few degrees cooler, or stir less."
+    }[method];
+    steps.push({ title: "If the grind isn't enough", text: back });
+  }
+
+  const dt = target.t - now.tds, de = target.e - p.e0;
+  const strength = Math.abs(dt) < m.step * 1.5 ? "" : dt > 0 ? "stronger" : "weaker";
+  const ext = Math.abs(de) < 0.25 ? "" : de > 0 ? "more extracted" : "less extracted";
+  const words = [strength, ext].filter(Boolean).join(" and ");
+  const headline = words ? words[0].toUpperCase() + words.slice(1) : "You're already there";
+
+  const warn = [];
+  if (p.r < m.usual[0] || p.r > m.usual[1]) warn.push(`This target needs a ratio of ${ratioText(p.r)}, which is unusual for this method.`);
+  if (target.e > 24) warn.push("Extraction above 24% is hard to reach evenly with most grinders.");
+  if (target.e < 16) warn.push("Extraction below 16% often tastes sour and thin.");
+  return { ...p, steps, headline, there: !words, grind, warn: warn.join(" ") };
+}
+
+function median(values) {
+  const v = [...values].sort((a, b) => a - b), i = v.length >> 1;
+  return v.length % 2 ? v[i] : (v[i - 1] + v[i]) / 2;
+}
+
+function readShot(shot) {
+  const points = (shot && shot.data || []).filter(p => p.shot && Number.isFinite(p.shot.weight));
+  if (!points.length) return null;
+  const end = points.findIndex(p => p.status === "retracting");
+  const stop = end < 0 ? points.length - 1 : end;
+  const atStop = points[stop].shot.weight;
+  const settled = median(points.slice(Math.max(stop, points.length - 9)).map(p => p.shot.weight));
+  const weight = settled < atStop * 0.9 ? atStop : settled;
+  if (!(weight > 0)) return null;
+  return {
+    id: String(shot.id), name: shot.name || "Last shot", time: shot.time,
+    weight: Math.round(weight * 10) / 10, seconds: points[stop].time / 1000
+  };
+}
+
+const R2_SERVICE = "000000ff-0000-1000-8000-00805f9b34fb";
+const R2_CHANNEL = "0000aa01-0000-1000-8000-00805f9b34fb";
+const R2_TEST = Uint8Array.of(0xdf, 0xdf, 0x03, 0x00, 0x00, 0xc1);
+
+function createR2Reader() {
+  let buffer = [], mode = null, finished = false, round = null;
+  const reset = () => { mode = null; finished = false; round = null; };
+  const signed = (hi, lo) => ((hi << 8 | lo) << 16 >> 16) / 100;
+
+  function frames(bytes) {
+    buffer.push(...bytes);
+    const found = [];
+    while (buffer.length) {
+      if (buffer[0] !== 0xdf || (buffer.length > 1 && buffer[1] !== 0xdf)) { buffer.shift(); continue; }
+      if (buffer.length < 5) break;
+      if (buffer[4] > 20) { buffer.shift(); continue; }
+      const size = buffer[4] + 6;
+      if (buffer.length < size) break;
+      const sum = buffer.slice(0, size - 1).reduce((a, b) => a + b, 0) & 0xff;
+      if (sum !== buffer[size - 1]) { buffer.shift(); continue; }
+      found.push(buffer.splice(0, size));
+    }
+    return found;
+  }
+
+  function read(frame) {
+    const cmd = frame[3], d = frame.slice(5, -1);
+    if (frame[2] !== 3) return null;
+    if (cmd === 0xfe || cmd === 0xff) {
+      reset();
+      const known = { 1: "The R2 couldn't complete the test. Try again.", 2: "Calibration failed.", 3: "The R2 sees no liquid. Add a sample and try again.", 4: "The sample is outside the R2's range." };
+      const text = cmd === 0xfe && d[1] === 2 && known[d[2]];
+      return { type: "error", text: text || (cmd === 0xfe && d[1] === 3 ? `The R2 shows hardware error ${d[2]}.` : "The R2 reported an error. Try again.") };
+    }
+    if (cmd > 1) { reset(); return null; }
+    if (d[0] === 0) {
+      const status = d[1];
+      if (status === 11 || status === 4) { reset(); mode = cmd; return { type: "busy", text: "Measuring" }; }
+      if (status === 0) { mode = cmd; finished = true; return null; }
+      if (status === 5) { mode = 1; round = {}; return null; }
+      if (status === 6) {
+        const r = round;
+        reset();
+        if (r && r.total && r.n === r.total && r.tds !== undefined) return { type: "result", tds: r.tds, rounds: r.total };
+        return { type: "error", text: "The average was cut short. Measure again." };
+      }
+      return null;
+    }
+    if (mode !== cmd) return null;
+    if (cmd === 0 && d[0] === 2 && finished && d.length >= 3) {
+      reset();
+      return { type: "result", tds: signed(d[1], d[2]), rounds: 1 };
+    }
+    if (cmd === 1 && round) {
+      if (d[0] === 3 && d.length >= 3) round.tds = signed(d[1], d[2]);
+      if (d[0] === 4 && d.length >= 7) {
+        round.n = d[5]; round.total = d[6];
+        return { type: "busy", text: `Measuring, ${d[5]} of ${d[6]} done` };
+      }
+    }
+    return null;
+  }
+
+  return { push: bytes => frames(bytes).map(read).filter(Boolean), clear: () => { buffer = []; reset(); } };
+}
+
+function createPourTracker() {
+  let step = "server", server = 0, brewer = 0, dose = 0, water = 0, recent = [];
+  const base = () => ({ server: 0, brewer: server, dose: server + brewer, pour: server + brewer + dose })[step] || 0;
+  const round = v => Math.round(v * 10) / 10;
+
+  function settled() {
+    if (recent.length < 4 || recent[recent.length - 1].t - recent[0].t < 700) return null;
+    const v = recent.map(p => p.w);
+    return Math.max(...v) - Math.min(...v) <= 0.3 ? median(v) : null;
+  }
+
+  const lifted = v => water > 30 && v - base() < water - (brewer + dose) * 0.9 && v - server > water * 0.3;
+
+  function finish(v) {
+    step = "done";
+    return { yield: round(v - server), water: round(water) };
+  }
+
+  function feed(w, t) {
+    recent = recent.filter(p => t - p.t <= 1200);
+    recent.push({ w, t });
+    const v = settled(), shown = round(w - base());
+    if (step === "pour" && v !== null) {
+      if (lifted(v)) return { step: "done", shown: round(v - server), steady: true, result: finish(v) };
+      if (v - base() >= Math.max(0, water - (brewer + dose) * 0.9)) water = v - base();
+    }
+    return { step, shown, steady: v !== null };
+  }
+
+  function tap() {
+    const v = settled();
+    if (v === null) return { error: "Wait until the weight is steady." };
+    const added = v - base();
+    if (step === "server") {
+      if (added < 5) return { error: "Put the server on first." };
+      server = v; step = "brewer";
+    } else if (step === "brewer") {
+      if (added < 5) return { error: "Put the brewer on first." };
+      brewer = added; step = "dose";
+    } else if (step === "dose") {
+      if (added < 1) return { error: "Add the coffee first." };
+      dose = added; step = "pour";
+      return { step, result: { dose: round(added) } };
+    } else if (step === "pour") {
+      if (!lifted(v)) return { error: "Lift the brewer off first." };
+      return { step: "done", result: finish(v) };
+    }
+    return { step };
+  }
+
+  return { feed, tap, step: () => step };
+}
+
+function readWeights(text) {
+  const found = [];
+  for (const part of text.split("\x1e")) {
+    if (!part.startsWith("42")) continue;
+    try {
+      const [name, data] = JSON.parse(part.slice(2));
+      if (name === "status" && Number.isFinite(data.sensors.w)) found.push(data.sensors.w);
+    } catch {}
+  }
+  return found;
+}
+
+function machineBases(address) {
+  const a = String(address).trim().replace(/\/+$/, "");
+  if (!a) return [];
+  return /^https?:\/\//i.test(a) ? [a] : [`http://${a}`, `https://${a}`];
+}
+
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id), svg = $("svg"), KEY = "extraction-navigator";
+  let state = { method: "espresso", keep: "dose", brews: {}, targets: {}, open: {}, other: false };
+  try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+  if (!METHODS[state.method]) state.method = "espresso";
+  const num = s => { const v = String(s).trim().replace(",", "."); return v === "" ? NaN : Number(v); };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const M = () => METHODS[state.method];
+  const reading = () => ({ dose: num($("dose").value), out: num($("yield").value), tds: num($("tds").value) });
+  let view = null, dragging = false, saved = [], showAll = false, removed = null, scale = null;
+  if (state.fromShot === undefined) {
+    const b = state.brews.espresso;
+    state.fromShot = state.shot && b && b.yield === String(state.shot.weight) ? state.shot.id : null;
+  }
+
+  const database = new Promise((resolve, reject) => {
+    const req = indexedDB.open(KEY, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("brews", { keyPath: "id" });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  async function store(mode, run) {
+    const db = await database;
+    return new Promise((resolve, reject) => {
+      const t = db.transaction("brews", mode), req = run(t.objectStore("brews"));
+      t.oncomplete = () => resolve(req.result);
+      t.onerror = t.onabort = () => reject(t.error);
+    });
+  }
+  const sortSaved = () => saved.sort((a, b) => b.time - a.time);
+  const ready = store("readonly", s => s.getAll()).then(r => { saved = r; sortSaved(); }, () => {});
+
+  const shotKey = id => "shot-" + id;
+  const mine = () => saved.filter(r => r.method === state.method);
+  const openBrew = () => saved.find(r => r.id === state.open[state.method]);
+
+  function drawLog() {
+    const all = mine(), shown = showAll ? all : all.slice(0, 12), open = openBrew();
+    $("log").hidden = !all.length && !removed;
+    $("logInfo").hidden = !removed;
+    $("moreLine").hidden = all.length <= 12;
+    $("more").textContent = showAll ? "Show fewer" : `Show all ${all.length}`;
+    $("list").replaceChildren(...shown.map(r => {
+      const li = document.createElement("li"), pick = document.createElement("button"), drop = document.createElement("button");
+      const strong = document.createElement("b"), small = document.createElement("small");
+      const when = new Date(r.time).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      strong.textContent = pc(extraction(r.dose, r.out, r.tds));
+      small.textContent = [when, r.shotName, r.note].filter(Boolean).join(", ");
+      pick.type = drop.type = "button";
+      pick.className = "pick";
+      pick.append(strong, `${g(r.dose)} to ${g(r.out)}, TDS ${r.tds}%`, small);
+      pick.onclick = () => showBrew(r);
+      drop.className = "drop";
+      drop.textContent = "×";
+      drop.setAttribute("aria-label", `Delete brew from ${when}`);
+      drop.onclick = () => dropBrew(r);
+      li.className = r === open ? "open" : "";
+      li.append(pick, drop);
+      return li;
+    }));
+    $("notes").replaceChildren(...[...new Set(saved.map(r => r.note).filter(Boolean))].slice(0, 20).map(n => new Option(n)));
+  }
+
+  function drawSave(now, ok) {
+    const r = openBrew();
+    const done = ok && r && r.dose === now.dose && r.out === now.out && r.tds === now.tds && r.note === $("note").value.trim();
+    $("saveBrew").disabled = !ok || !!done;
+    $("saveBrew").textContent = done ? "Saved" : "Save";
+  }
+
+  async function keepBrew() {
+    const now = reading(), method = state.method;
+    if (problem(method, now)) return;
+    const shotId = method === "espresso" ? state.fromShot : null;
+    const id = state.open[method] || (shotId ? shotKey(shotId) : crypto.randomUUID());
+    const old = saved.find(r => r.id === id), shot = shotId && state.shot && state.shot.id === shotId ? state.shot : null;
+    const r = {
+      id, method, ...now, note: $("note").value.trim(), shotId,
+      time: old ? old.time : shot ? shot.time * 1000 : Date.now(),
+      shotName: old ? old.shotName : shot ? shot.name : "",
+      seconds: old ? old.seconds : shot ? shot.seconds : null
+    };
+    try { await store("readwrite", s => s.put(r)); }
+    catch {
+      $("saveBrew").textContent = "Couldn't save";
+      return;
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    saved = saved.filter(x => x.id !== id).concat(r);
+    sortSaved();
+    state.open[method] = id;
+    removed = null;
+    save(); drawLog(); render();
+  }
+
+  function showBrew(r) {
+    state.brews[r.method] = { dose: String(r.dose), yield: String(r.out), tds: String(r.tds), note: r.note };
+    state.open[r.method] = r.id;
+    if (r.method === "espresso") {
+      state.fromShot = r.shotId;
+      state.other = !state.shot || r.shotId !== state.shot.id;
+    }
+    save(); loadMethod();
+    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  async function dropBrew(r) {
+    try { await store("readwrite", s => s.delete(r.id)); } catch { return; }
+    saved = saved.filter(x => x.id !== r.id);
+    removed = r;
+    $("logText").textContent = "Brew deleted.";
+    drawLog(); render();
+  }
+
+  async function undoDrop() {
+    const r = removed;
+    try { await store("readwrite", s => s.put(r)); } catch { return; }
+    saved.push(r);
+    sortSaved();
+    removed = null;
+    drawLog(); render();
+  }
+
+  function loadMethod() {
+    const m = M(), b = state.brews[state.method] || {};
+    $("dose").value = b.dose ?? m.dose;
+    $("yield").value = b.yield ?? m.yield;
+    $("tds").value = b.tds ?? m.tds;
+    $("note").value = b.note ?? "";
+    $("yieldLabel").textContent = $("keepYield").textContent = m.out;
+    $("load").hidden = $("shotLine").hidden = state.method !== "espresso";
+    $("weigh").hidden = state.method !== "pour";
+    drawScale();
+    if (state.method !== "espresso") $("addressForm").hidden = true;
+    else $("editAddress").hidden = !state.address;
+    drawLog();
+    writeTarget();
+    render();
+  }
+
+  function writeTarget() {
+    const t = state.targets[state.method];
+    if (!t) return;
+    $("tExt").value = t.e.toFixed(1);
+    $("tTds").value = t.t.toFixed(M().dec);
+  }
+
+  function setTarget(e, t) {
+    const m = M(), v = view || { x: m.x, y: m.y };
+    state.targets[state.method] = {
+      e: Math.round(clamp(e, v.x[0], v.x[1]) * 10) / 10,
+      t: +(Math.round(clamp(t, v.y[0], v.y[1]) / m.step) * m.step).toFixed(m.dec)
+    };
+    writeTarget(); save(); render();
+  }
+
+  function domain(m, now, ok) {
+    const x = [...m.x], y = [...m.y];
+    if (ok) {
+      const e = extraction(now.dose, now.out, now.tds);
+      while (e < x[0] + 0.5) x[0] -= m.xs;
+      while (e > x[1] - 0.5) x[1] += m.xs;
+      while (now.tds < y[0] + m.ys / 2 && y[0] - m.ys > 0) y[0] = +(y[0] - m.ys).toFixed(2);
+      while (now.tds > y[1] - m.ys / 2) y[1] = +(y[1] + m.ys).toFixed(2);
+    }
+    return { x, y };
+  }
+
+  function draw(now, ok, target, plan) {
+    const m = M(), W = Math.max(280, svg.clientWidth), H = Math.round(clamp(W * 0.78, 330, 600));
+    const L = 44, R = 12, T = 12, B = 44, d = domain(m, now, ok);
+    const X = e => L + (e - d.x[0]) / (d.x[1] - d.x[0]) * (W - L - R);
+    const Y = t => H - B - (t - d.y[0]) / (d.y[1] - d.y[0]) * (H - T - B);
+    view = { ...d, W, H, L, R, T, B };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.style.height = H + "px";
+    const o = [], z = m.ideal;
+    o.push(`<defs><clipPath id="c"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>`);
+    o.push(`<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`);
+    const xStep = W < 420 && d.x[1] - d.x[0] > 14 ? 4 : 2;
+    for (let e = d.x[0]; e <= d.x[1] + 1e-9; e += xStep)
+      o.push(`<line x1="${X(e)}" x2="${X(e)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${X(e)}" y="${H - B + 17}" text-anchor="middle">${e}</text>`);
+    const n = Math.round((d.y[1] - d.y[0]) / m.ys), skip = n > 14 ? 2 : 1;
+    for (let i = 0; i <= n; i += skip) {
+      const t = d.y[0] + i * m.ys;
+      o.push(`<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 7}" y="${Y(t) + 4}" text-anchor="end">${t.toFixed(m.ys < 1 ? 1 : 0)}</text>`);
+    }
+    o.push(`<rect x="${X(z.e[0])}" y="${Y(z.t[1])}" width="${X(z.e[1]) - X(z.e[0])}" height="${Y(z.t[0]) - Y(z.t[1])}" fill="var(--zone)" rx="3"/>`);
+    o.push(`<g clip-path="url(#c)">`);
+    const labels = [`<text class="big" x="${(X(z.e[0]) + X(z.e[1])) / 2}" y="${Y(z.t[0]) + 17}" text-anchor="middle" paint-order="stroke" stroke="var(--panel)" stroke-width="4" style="fill:var(--zoneink)">Standard range</text>`];
+    for (const r of m.ratios) {
+      o.push(`<line x1="${X(d.x[0])}" y1="${Y(d.x[0] / r)}" x2="${X(d.x[1])}" y2="${Y(d.x[1] / r)}" stroke="var(--field)" stroke-width="1" stroke-dasharray="2 4"/>`);
+      const right = d.x[1] / r <= d.y[1];
+      const lx = right ? W - R - 4 : X(d.y[1] * r) - 6, ly = right ? Y(d.x[1] / r) - 5 : T + 13;
+      if (lx > L + 30 && ly < H - B && ly > T + 8) labels.push(`<text x="${lx}" y="${ly}" text-anchor="end" paint-order="stroke" stroke="var(--panel)" stroke-width="4">1:${r}</text>`);
+    }
+    for (const r of mine().slice(0, 30)) if (r.id !== state.open[state.method])
+      o.push(`<circle class="past" cx="${X(extraction(r.dose, r.out, r.tds))}" cy="${Y(r.tds)}" r="4" fill="var(--soft)" opacity=".6"/>`);
+    if (plan) {
+      const pts = [];
+      for (let i = 0; i <= 24; i++) {
+        const r = plan.r0 + (plan.r - plan.r0) * i / 24, e = extractionAtRatio(state.method, plan.e0, plan.r0, r);
+        pts.push(`${X(e).toFixed(1)},${Y(e / r).toFixed(1)}`);
+      }
+      const end = `${X(target.e)},${Y(target.t)}`, grinds = Math.abs(plan.gap) >= 0.5;
+      const leg = (points, c) => o.push(`<polyline class="leg" points="${points}" fill="none" stroke="var(--${c})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
+      if (grinds) leg(`${pts[24]} ${end}`, "grind");
+      leg(pts.join(" ") + (grinds ? "" : " " + end), "ratio");
+      if (grinds && Math.abs(plan.r / plan.r0 - 1) >= 0.01)
+        o.push(`<circle cx="${X(plan.mid)}" cy="${Y(plan.mid / plan.r)}" r="5" fill="var(--panel)" stroke="var(--ratio)" stroke-width="2.5"/>`);
+    }
+    o.push(`</g>`, ...labels);
+    o.push(`<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Extraction, %</text>`);
+    o.push(`<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">TDS, %</text>`);
+    $("now").textContent = ok ? `Now ${pc(extraction(now.dose, now.out, now.tds))} extraction` : "No brew to show";
+    $("now").classList.toggle("none", !ok);
+    if (ok)
+      o.push(`<circle cx="${X(extraction(now.dose, now.out, now.tds))}" cy="${Y(now.tds)}" r="8" fill="var(--now)" stroke="var(--panel)" stroke-width="2"/>`);
+    if (target) {
+      const x = X(target.e), y = Y(target.t);
+      if (x >= L - 1 && x <= W - R + 1 && y >= T - 1 && y <= H - B + 1)
+        o.push(`<g id="handle" style="touch-action:none;cursor:grab"><circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="var(--panel)" stroke-width="6"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="var(--aim)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3" fill="var(--aim)"/></g>`);
+    }
+    svg.innerHTML = o.join("");
+  }
+
+  function render() {
+    const now = reading(), bad = problem(state.method, now), ok = !bad;
+    const target = state.targets[state.method] || null;
+    const plan = ok && target ? directions(state.method, now, target, state.keep) : null;
+    draw(now, ok, target, plan);
+    drawSave(now, ok);
+
+    $("invalid").hidden = ok;
+    $("invalidText").textContent = bad;
+    $("empty").hidden = $("nudge").hidden = $("hint").hidden = !ok || !!target;
+    $("targets").hidden = $("clear").hidden = !target;
+    for (const id of ["headline", "steps", "keep"]) $(id).hidden = !plan;
+    $("warn").hidden = !plan || !plan.warn;
+    if (plan) {
+      $("headline").textContent = plan.headline;
+      $("warn").textContent = plan.warn;
+      $("keep").hidden = $("steps").hidden = plan.there;
+      $("steps").innerHTML = plan.steps.map((s, i) => `<li class="${i ? "grind" : "ratio"}"><h3>${s.title}</h3><p class="muted">${s.text}</p></li>`).join("");
+    }
+  }
+
+  const at = ev => {
+    const b = svg.getBoundingClientRect(), v = view, px = ev.clientX - b.left, py = ev.clientY - b.top;
+    return [v.x[0] + (px - v.L) / (v.W - v.L - v.R) * (v.x[1] - v.x[0]), v.y[0] + (v.H - v.B - py) / (v.H - v.T - v.B) * (v.y[1] - v.y[0])];
+  };
+  svg.addEventListener("pointerdown", ev => {
+    if (ev.button || !(ev.pointerType === "mouse" || ev.target.closest("#handle"))) return;
+    dragging = true;
+    svg.setPointerCapture(ev.pointerId);
+    if (ev.pointerType === "mouse") setTarget(...at(ev));
+  });
+  svg.addEventListener("pointermove", ev => { if (dragging) setTarget(...at(ev)); });
+  for (const n of ["pointerup", "pointercancel"]) svg.addEventListener(n, () => { dragging = false; });
+  svg.addEventListener("click", ev => setTarget(...at(ev)));
+  svg.addEventListener("keydown", ev => {
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key];
+    if (!k) return;
+    ev.preventDefault();
+    const f = ev.shiftKey ? 10 : 1;
+    nudge(k[0] * 0.1 * f, k[1] * M().step * f);
+  });
+
+  function nudge(de, dt) {
+    const now = reading();
+    let t = state.targets[state.method];
+    if (!t) {
+      if (problem(state.method, now)) return;
+      t = { e: extraction(now.dose, now.out, now.tds), t: now.tds };
+    }
+    setTarget(t.e + de, t.t + dt);
+  }
+  document.querySelectorAll("#nudge button").forEach(b => {
+    b.onclick = () => nudge(+b.dataset.e, b.dataset.t * M().ys);
+  });
+  $("clear").onclick = () => { delete state.targets[state.method]; save(); render(); };
+  for (const id of ["dose", "yield", "tds"]) $(id).addEventListener("input", () => {
+    state.brews[state.method] = { dose: $("dose").value, yield: $("yield").value, tds: $("tds").value, note: $("note").value };
+    if (state.open[state.method]) { state.open[state.method] = null; drawLog(); }
+    if (id === "yield" && state.method === "espresso") state.fromShot = null;
+    save(); render();
+  });
+  $("note").addEventListener("input", () => {
+    state.brews[state.method] = { dose: $("dose").value, yield: $("yield").value, tds: $("tds").value, note: $("note").value };
+    save(); render();
+  });
+  $("saveForm").onsubmit = ev => { ev.preventDefault(); keepBrew(); };
+  $("undo").onclick = undoDrop;
+  $("more").onclick = () => { showAll = !showAll; drawLog(); };
+  for (const id of ["tExt", "tTds"]) {
+    $(id).addEventListener("input", () => {
+      const e = num($("tExt").value), t = num($("tTds").value);
+      if (e >= 5 && e <= 30 && t > 0 && t <= M().tdsMax) { state.targets[state.method] = { e, t }; save(); render(); }
+    });
+    $(id).addEventListener("change", writeTarget);
+  }
+  document.querySelectorAll("[name=method]").forEach(r => {
+    r.checked = r.value === state.method;
+    r.onchange = () => { state.method = r.value; save(); loadMethod(); loadShot(true); };
+  });
+  document.querySelectorAll("[name=keep]").forEach(r => {
+    r.checked = r.value === state.keep;
+    r.onchange = () => { state.keep = r.value; save(); render(); };
+  });
+  function showShot() {
+    const s = state.shot;
+    $("shotInfo").textContent = s
+      ? `${s.name}, ${new Date(s.time * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}: ${g(s.weight)} in ${s.seconds.toFixed(0)} s`
+      : "";
+  }
+
+  function showAddress(open) {
+    $("addressForm").hidden = !open;
+    $("editAddress").hidden = open || !state.address;
+    if (open) { $("address").value = state.address || ""; $("address").focus(); }
+  }
+
+  function unreachable() {
+    const link = document.createElement("a");
+    link.href = machineBases(state.address).pop(); link.target = "_blank"; link.rel = "noopener";
+    link.textContent = "open the machine's page and accept its certificate";
+    return ["Couldn't reach the machine. Check that you're on your home network and local network access is allowed. If that's fine, ", link, ", then try again."];
+  }
+
+  async function fetchLast(address) {
+    let error;
+    for (const base of machineBases(address)) {
+      try {
+        const res = await fetch(`${base}/api/v1/history/last`, { signal: AbortSignal.timeout(20000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (e) { error = e; }
+    }
+    throw error;
+  }
+
+  async function loadShot(auto) {
+    if (auto && (!state.address || state.method !== "espresso" || document.hidden)) return;
+    if ($("load").disabled) return;
+    if (!state.address) return showAddress(true);
+    $("load").disabled = true;
+    const before = $("tds").value;
+    if (!auto || !state.shot) $("shotInfo").textContent = "Contacting your machine. Allow local network access if your browser asks.";
+    try {
+      const shot = readShot(await fetchLast(state.address));
+      await ready;
+      if (!shot) { $("shotInfo").textContent = "The last shot has no weight data."; return; }
+      const same = state.shot && state.shot.id === shot.id;
+      if (auto && same) return showShot();
+      const b = state.brews.espresso || {};
+      const measured = state.method === "espresso" && $("tds").value !== before;
+      const keepTyped = (same && !state.other) || measured, r = saved.find(x => x.id === shotKey(shot.id));
+      state.shot = shot;
+      state.fromShot = shot.id;
+      state.other = false;
+      state.open.espresso = r ? r.id : null;
+      state.brews.espresso = !keepTyped && r
+        ? { dose: String(r.dose), yield: String(shot.weight), tds: String(r.tds), note: r.note }
+        : { dose: b.dose ?? METHODS.espresso.dose, yield: String(shot.weight), tds: keepTyped ? b.tds ?? "" : "", note: keepTyped ? b.note ?? "" : "" };
+      save();
+      showShot();
+      if (state.method === "espresso") {
+        loadMethod();
+        if (!auto && !$("tds").value) $("tds").focus();
+      }
+    } catch {
+      if (auto && state.shot) {
+        showShot();
+        $("shotInfo").textContent += ". Couldn't check for a newer shot.";
+        return;
+      }
+      $("shotInfo").replaceChildren(...unreachable());
+    } finally { $("load").disabled = false; }
+  }
+
+  $("load").onclick = () => loadShot(false);
+  document.addEventListener("visibilitychange", () => loadShot(true));
+
+  // The browser drops the lock whenever the page is hidden, and may refuse it, so ask again on return and on taps.
+  let awake;
+  async function keepAwake() {
+    if (!navigator.wakeLock || document.hidden || (awake && !awake.released)) return;
+    try { awake = await navigator.wakeLock.request("screen"); } catch {}
+  }
+  document.addEventListener("visibilitychange", keepAwake);
+  document.addEventListener("click", keepAwake);
+  keepAwake();
+
+  $("editAddress").onclick = () => showAddress(true);
+  $("addressForm").onsubmit = ev => {
+    ev.preventDefault();
+    state.address = $("address").value.trim();
+    save(); showAddress(!state.address);
+    if (state.address) state.method === "pour" ? startScale() : loadShot(false);
+  };
+
+  const STEPS = {
+    server: ["Put the empty server on the scale.", "Zero server"],
+    brewer: ["Put the brewer with its wet filter on top.", "Tare brewer weight"],
+    dose: ["Add the coffee.", "Set dose"],
+    pour: ["Pour your water. When it's done, lift the brewer off.", "Set yield"]
+  };
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+
+  async function follow(s) {
+    const limit = () => AbortSignal.any([s.stop.signal, AbortSignal.timeout(20000)]);
+    let url, error;
+    for (const base of s.base ? [s.base] : machineBases(state.address)) {
+      try {
+        const res = await fetch(`${base}/socket.io/?EIO=4&transport=polling`, { signal: limit() });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        url = `${base}/socket.io/?EIO=4&transport=polling&sid=${JSON.parse((await res.text()).slice(1)).sid}`;
+        s.base = base;
+        break;
+      } catch (e) { error = e; }
+    }
+    if (!url) throw error;
+    const send = body => fetch(url, { method: "POST", body, signal: limit() });
+    await send("40");
+    while (!s.stop.signal.aborted) {
+      const res = await fetch(url, { signal: limit() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.split("\x1e").includes("2")) await send("3");
+      for (const w of readWeights(text)) onWeight(s, w);
+      await pause(120);
+    }
+  }
+
+  async function startScale() {
+    if (!state.address) return showAddress(true);
+    const s = scale = { tracker: createPourTracker(), stop: new AbortController(), view: null, message: "", fails: 0 };
+    note("");
+    drawScale();
+    while (s === scale) {
+      try { await follow(s); }
+      catch {
+        if (s !== scale) return;
+        if (!s.view || ++s.fails > 5) {
+          stopScale();
+          note(...unreachable());
+          return;
+        }
+        s.message = "Connection lost. Trying again.";
+        drawScale();
+        await pause(1000);
+      }
+    }
+  }
+
+  function stopScale() {
+    const s = scale;
+    scale = null;
+    if (s) s.stop.abort();
+    drawScale();
+  }
+
+  function note(...parts) {
+    $("scaleNote").replaceChildren(...parts);
+    drawScale();
+  }
+
+  function onWeight(s, w) {
+    if (s !== scale) return;
+    if (s.fails) { s.fails = 0; s.message = ""; }
+    s.view = s.tracker.feed(w, performance.now());
+    if (s.view.result) weighed(s.view.result);
+    else drawScale();
+  }
+
+  function weighed(r) {
+    const b = state.brews.pour || {};
+    state.open.pour = null;
+    state.brews.pour = r.dose
+      ? { dose: String(r.dose), yield: "", tds: "", note: "" }
+      : { dose: b.dose, yield: String(r.yield), tds: "", note: b.note || "" };
+    save();
+    if (r.yield) {
+      stopScale();
+      note(`Weighed ${g(r.yield)} in the server from ${g(r.water)} of water.`);
+    }
+    if (state.method === "pour") loadMethod();
+  }
+
+  function drawScale() {
+    const s = scale, pour = state.method === "pour";
+    $("scale").hidden = !pour || !s || !s.view;
+    $("weigh").disabled = !!s && !s.view;
+    $("scaleNote").hidden = !pour || !$("scaleNote").textContent;
+    if (!s || !s.view) return;
+    const [hint, label] = STEPS[s.tracker.step()] || ["", ""];
+    $("weight").textContent = s.view.shown.toFixed(1) + "\u00a0g";
+    if ($("scaleHint").textContent !== (s.message || hint)) $("scaleHint").textContent = s.message || hint;
+    $("tap").textContent = label;
+    $("tap").disabled = !s.view.steady;
+  }
+
+  $("weigh").onclick = () => scale ? stopScale() : startScale();
+  $("scaleOff").onclick = stopScale;
+  $("tap").onclick = () => {
+    const s = scale, r = s.tracker.tap();
+    s.message = r.error || "";
+    if (r.result) weighed(r.result);
+    drawScale();
+  };
+  const reader = createR2Reader();
+  let device = null, channel = null, waiting = 0;
+
+  function r2Say(text) {
+    $("r2Info").textContent = text;
+    $("r2Line").hidden = !text;
+    $("r2Off").hidden = !channel;
+    $("r2").classList.toggle("linked", !!channel);
+    $("r2").title = channel ? "Measure TDS with the R2" : "Connect R2";
+    $("r2").setAttribute("aria-label", $("r2").title);
+  }
+
+  function r2Busy(on) {
+    clearTimeout(waiting);
+    $("r2").disabled = on;
+    if (on) waiting = setTimeout(() => { r2Busy(false); r2Say("No result from the R2. Try again."); }, 30000);
+  }
+
+  function onR2(ev) {
+    const v = ev.target.value;
+    for (const e of reader.push(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))) {
+      r2Busy(e.type === "busy");
+      if (e.type !== "result") { r2Say(e.text); continue; }
+      const value = e.tds.toFixed(2);
+      if (e.tds < 0.3) { r2Say(`The R2 read ${value}%, which looks like water. TDS not changed.`); continue; }
+      $("tds").value = value;
+      $("tds").dispatchEvent(new Event("input"));
+      r2Say(`R2 read ${value}%${e.rounds > 1 ? `, average of ${e.rounds}` : ""}`);
+    }
+  }
+
+  function onR2Gone() {
+    channel = null;
+    reader.clear();
+    r2Busy(false);
+    r2Say("R2 disconnected");
+  }
+
+  async function connectR2() {
+    if (!navigator.bluetooth) return r2Say("This browser can't use Bluetooth. Open this page in Chrome.");
+    $("r2").disabled = true;
+    try {
+      if (!device) {
+        device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "DiFluid R2" }], optionalServices: [R2_SERVICE] });
+        device.addEventListener("gattserverdisconnected", onR2Gone);
+      }
+      r2Say("Connecting to the R2");
+      const server = await device.gatt.connect();
+      const found = await (await server.getPrimaryService(R2_SERVICE)).getCharacteristic(R2_CHANNEL);
+      found.addEventListener("characteristicvaluechanged", onR2);
+      await found.startNotifications();
+      reader.clear();
+      channel = found;
+      r2Say("R2 connected. Measure here or with its own button.");
+    } catch (e) {
+      const cancelled = !device && e.name === "NotFoundError";
+      if (device) {
+        device.removeEventListener("gattserverdisconnected", onR2Gone);
+        if (device.gatt.connected) device.gatt.disconnect();
+      }
+      device = channel = null;
+      r2Say(cancelled ? "No R2 chosen. If it wasn't listed, turn it on and close the DiFluid app."
+        : "Couldn't connect. Turn the R2 on, close the DiFluid app, then try again.");
+    } finally { $("r2").disabled = false; }
+  }
+
+  async function measureR2() {
+    r2Busy(true);
+    r2Say("Measuring");
+    try { await channel.writeValueWithResponse(R2_TEST); }
+    catch {
+      r2Busy(false);
+      r2Say(channel ? "The R2 didn't accept the request. Try again." : "R2 disconnected");
+    }
+  }
+
+  $("r2").onclick = () => channel ? measureR2() : connectR2();
+  $("r2Off").onclick = () => device.gatt.disconnect();
+
+  const linked = new URLSearchParams(location.hash.slice(1)).get("machine");
+  if (linked) {
+    state.address = linked;
+    save();
+    history.replaceState(null, "", location.pathname);
+  }
+  showAddress(false);
+  showShot();
+
+  let lastW = 0;
+  new ResizeObserver(() => { if (svg.clientWidth !== lastW) { lastW = svg.clientWidth; render(); } }).observe(svg);
+  loadMethod();
+  ready.then(() => { drawLog(); render(); });
+  loadShot(true);
+  if (navigator.serviceWorker && location.protocol === "https:") navigator.serviceWorker.register("sw.js?v=2").catch(() => {});
+}
+</script>
+</body>
+</html>

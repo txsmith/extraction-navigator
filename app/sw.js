@@ -1,5 +1,5 @@
 const CACHE = "extraction-navigator";
-const FILES = ["./", "manifest.json", "bean-192.png"];
+const FILES = ["./", "navigator.json", "bean-192.png"];
 
 self.addEventListener("install", ev => {
   ev.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

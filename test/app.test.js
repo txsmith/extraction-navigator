@@ -77,29 +77,47 @@ test("the R2 reports a missing sample", () => {
   assert.match(event.text, /no liquid/);
 });
 
+// The tare setting is how long the machine takes to respond, or null if it never does.
+// The tray setting is what the empty scale reads at the start, for example after an earlier brew.
 test("weighing a pour over gives the dose, water and yield", () => {
   for (const server of [90, 250, 420]) for (const brewer of [70, 130, 420]) for (const dose of [12, 15, 30])
-    for (const tray of [0, 65]) {
-      const label = `server ${server}, brewer ${brewer}, dose ${dose}, tray ${tray}`;
+    for (const tray of [0, 65, -400, -server]) for (const delay of [0, 400, 1500, null]) {
+      const label = `server ${server}, brewer ${brewer}, dose ${dose}, tray ${tray}, tare ${delay}`;
       const tracker = app.createPourTracker(), water = dose * 16, held = dose * 2;
       const results = [];
-      let time = 0;
+      let time = 0, offset = tray, tareAt = null, reading = 0;
       const ramp = (from, to, ms) => {
         for (const start = time; time < start + ms; time += 130) {
-          const wobble = 0.05 * Math.sin(time);
-          const view = tracker.feed(tray + from + (to - from) * (time - start) / ms + wobble, time);
+          const weight = from + (to - from) * (time - start) / ms;
+          if (tareAt !== null && time >= tareAt) { offset = -weight; tareAt = null; }
+          reading = weight + offset;
+          const view = tracker.feed(reading + 0.05 * Math.sin(time), time);
           if (view.result) results.push(view.result);
         }
       };
       const hold = (weight, ms) => ramp(weight, weight, ms);
+      const tap = () => {
+        const answer = tracker.tap();
+        assert.ok(!answer.error, `${answer.error} ${label}`);
+        assert.ok(answer.tare);
+        if (delay !== null) tareAt = time + delay;
+        return answer;
+      };
+      const settle = weight => {
+        hold(weight, delay === null ? 6000 : 2500);
+        if (delay !== null) near(reading, 0, 0.1);
+      };
 
       hold(server, 1500);
-      assert.ok(!tracker.tap().error, label);
+      tap();
+      settle(server);
       hold(server + brewer, 1500);
-      assert.ok(!tracker.tap().error, label);
+      tap();
+      settle(server + brewer);
       const full = server + brewer + dose;
       hold(full, 1500);
-      near(tracker.tap().result.dose, dose, 0.15);
+      near(tap().result.dose, dose, 0.15);
+      settle(full);
 
       ramp(full, full + water / 2, 15000);
       hold(0, 2000);

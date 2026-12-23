@@ -2,7 +2,7 @@
   "name": "Extraction navigator",
   "short_name": "Extraction",
   "description": "Plot a brew by TDS and extraction, and get directions to a better one.",
-  "id": "./",
+  "id": "extraction-navigator-2",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

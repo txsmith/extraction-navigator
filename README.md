@@ -60,7 +60,7 @@ the old picture for hours. If you change `sw.js`, raise the number after `?v=` i
 
 - `app/index.html`: the whole app.
 - `app/sw.js`: keeps a copy of the app for when you are offline.
-- `app/manifest.json`: the name, icons and colors of the installed app.
+- `app/navigator.json`: the name, icons and colors of the installed app.
 - `icon.svg`: the source of the icon pictures.
 
 ## How the directions are worked out

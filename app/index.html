@@ -6,7 +6,7 @@
 <title>Extraction navigator</title>
 <meta name="theme-color" content="#f3e8db" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1e1511" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="navigator.json">
 <link rel="icon" href="bean-192.png">
 <link rel="apple-touch-icon" href="bean-maskable-512.png">
 <style>
@@ -429,6 +429,8 @@ function createR2Reader() {
 
 function createPourTracker() {
   let step = "server", server = 0, brewer = 0, dose = 0, water = 0, recent = [];
+  // The machine is tared after each step. "zero" is the weight on the scale when it reads 0.
+  let zero = 0, taring = null;
   const base = () => ({ server: 0, brewer: server, dose: server + brewer, pour: server + brewer + dose })[step] || 0;
   const round = v => Math.round(v * 10) / 10;
 
@@ -445,7 +447,16 @@ function createPourTracker() {
     return { yield: round(v - server), water: round(water) };
   }
 
-  function feed(w, t) {
+  function feed(raw, t) {
+    if (taring) {
+      taring.until ??= t + 5000;
+      const done = Math.abs(taring.from) < 0.5 || Math.abs(raw) < Math.abs(raw - taring.from);
+      if (!done && t < taring.until) return { step, shown: 0, steady: false };
+      if (done) zero += taring.from;
+      taring = null;
+      recent = [];
+    }
+    const w = raw + zero;
     recent = recent.filter(p => t - p.t <= 1200);
     recent.push({ w, t });
     const v = settled(), shown = round(w - base());
@@ -461,7 +472,6 @@ function createPourTracker() {
     if (v === null) return { error: "Wait until the weight is steady." };
     const added = v - base();
     if (step === "server") {
-      if (added < 5) return { error: "Put the server on first." };
       server = v; step = "brewer";
     } else if (step === "brewer") {
       if (added < 5) return { error: "Put the brewer on first." };
@@ -469,12 +479,14 @@ function createPourTracker() {
     } else if (step === "dose") {
       if (added < 1) return { error: "Add the coffee first." };
       dose = added; step = "pour";
-      return { step, result: { dose: round(added) } };
+      taring = { from: v - zero };
+      return { step, tare: true, result: { dose: round(added) } };
     } else if (step === "pour") {
       if (!lifted(v)) return { error: "Lift the brewer off first." };
       return { step: "done", result: finish(v) };
     }
-    return { step };
+    taring = { from: v - zero };
+    return { step, tare: true };
   }
 
   return { feed, tap, step: () => step };
@@ -676,7 +688,8 @@ if (typeof document !== "undefined") {
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.style.height = H + "px";
     const o = [], z = m.ideal;
-    o.push(`<defs><clipPath id="c"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>`);
+    o.push(`<defs><clipPath id="c"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><pattern id="stripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="var(--zone)"/></pattern></defs>`);
+    o.push(`<rect x="${X(z.e[0])}" y="${Y(z.t[1])}" width="${X(z.e[1]) - X(z.e[0])}" height="${Y(z.t[0]) - Y(z.t[1])}" fill="url(#stripes)"/>`);
     o.push(`<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`);
     const xStep = W < 420 && d.x[1] - d.x[0] > 14 ? 4 : 2;
     for (let e = d.x[0]; e <= d.x[1] + 1e-9; e += xStep)
@@ -686,7 +699,6 @@ if (typeof document !== "undefined") {
       const t = d.y[0] + i * m.ys;
       o.push(`<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 7}" y="${Y(t) + 4}" text-anchor="end">${t.toFixed(m.ys < 1 ? 1 : 0)}</text>`);
     }
-    o.push(`<rect x="${X(z.e[0])}" y="${Y(z.t[1])}" width="${X(z.e[1]) - X(z.e[0])}" height="${Y(z.t[0]) - Y(z.t[1])}" fill="var(--zone)" rx="3"/>`);
     o.push(`<g clip-path="url(#c)">`);
     const labels = [`<text class="big" x="${(X(z.e[0]) + X(z.e[1])) / 2}" y="${Y(z.t[0]) + 17}" text-anchor="middle" paint-order="stroke" stroke="var(--panel)" stroke-width="4" style="fill:var(--zoneink)">Standard range</text>`];
     for (const r of m.ratios) {
@@ -923,6 +935,7 @@ if (typeof document !== "undefined") {
     if (!url) throw error;
     const send = body => fetch(url, { method: "POST", body, signal: limit() });
     await send("40");
+    s.tare = () => send('42["action","tare"]').catch(() => {});
     while (!s.stop.signal.aborted) {
       const res = await fetch(url, { signal: limit() });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1006,6 +1019,7 @@ if (typeof document !== "undefined") {
   $("tap").onclick = () => {
     const s = scale, r = s.tracker.tap();
     s.message = r.error || "";
+    if (r.tare) s.tare();
     if (r.result) weighed(r.result);
     drawScale();
   };
@@ -1102,7 +1116,7 @@ if (typeof document !== "undefined") {
   loadMethod();
   ready.then(() => { drawLog(); render(); });
   loadShot(true);
-  if (navigator.serviceWorker && location.protocol === "https:") navigator.serviceWorker.register("sw.js?v=2").catch(() => {});
+  if (navigator.serviceWorker && location.protocol === "https:") navigator.serviceWorker.register("sw.js?v=3").catch(() => {});
 }
 </script>
 </body>
